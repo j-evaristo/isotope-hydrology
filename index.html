@@ -1,0 +1,1066 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Stable Isotope Hydrology — Interactive Portal</title>
+<style>
+  :root {
+    --bg: #f7f9fc;
+    --panel: #ffffff;
+    --ink: #1b2733;
+    --muted: #5c6b7a;
+    --accent: #2e75b6;
+    --accent-dark: #1f3864;
+    --line: #dce4ec;
+    --good: #2e7d32;
+    --warn: #c62828;
+    --hl: #fff8dd;
+    --hl-line: #e0c050;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    line-height: 1.5;
+  }
+  header {
+    background: linear-gradient(135deg, var(--accent-dark), var(--accent));
+    color: white;
+    padding: 28px 36px 22px 36px;
+  }
+  header .lab {
+    font-size: 11px; text-transform: uppercase; letter-spacing: 2px;
+    opacity: 0.85; font-weight: 600; margin-bottom: 6px;
+  }
+  header h1 { margin: 0; font-size: 28px; letter-spacing: 0.5px; }
+  header p { margin: 6px 0 0 0; opacity: 0.9; font-size: 14px; }
+  nav {
+    background: #fff;
+    border-bottom: 1px solid var(--line);
+    padding: 0 28px;
+    display: flex;
+    flex-wrap: wrap;
+    position: sticky; top: 0; z-index: 10;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.03);
+  }
+  nav button {
+    background: transparent;
+    border: none;
+    padding: 14px 16px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--muted);
+    cursor: pointer;
+    border-bottom: 3px solid transparent;
+    font-family: inherit;
+  }
+  nav button:hover { color: var(--accent-dark); }
+  nav button.active {
+    color: var(--accent-dark);
+    border-bottom-color: var(--accent);
+  }
+  main { padding: 28px 36px 80px 36px; max-width: 1200px; margin: 0 auto; }
+  .panel {
+    background: var(--panel);
+    border-radius: 10px;
+    padding: 24px 26px;
+    margin-bottom: 22px;
+    border: 1px solid var(--line);
+  }
+  h2 { color: var(--accent-dark); margin-top: 0; font-size: 22px; }
+  h3 { color: var(--accent); font-size: 17px; margin-top: 24px; }
+  .tab { display: none; }
+  .tab.active { display: block; }
+  .row { display: flex; flex-wrap: wrap; gap: 20px; align-items: stretch; }
+  .col { flex: 1 1 280px; }
+  .controls { background: #f3f6fb; padding: 14px 16px; border-radius: 8px; border: 1px solid #dce4ec; }
+  label {
+    display: flex; justify-content: space-between; align-items: center;
+    margin: 8px 0; font-size: 13px; color: var(--ink);
+  }
+  label span.val {
+    font-family: "SF Mono", Menlo, Consolas, monospace;
+    color: var(--accent-dark); font-weight: 600;
+    background: white; padding: 1px 8px; border-radius: 4px; border: 1px solid var(--line);
+    min-width: 64px; text-align: right;
+  }
+  input[type=range] { width: 58%; accent-color: var(--accent); }
+  input[type=number] {
+    width: 90px; font-family: inherit; padding: 4px 6px;
+    border: 1px solid var(--line); border-radius: 5px; text-align: right;
+  }
+  button.action {
+    background: var(--accent); color: white; border: none;
+    padding: 7px 14px; border-radius: 5px; cursor: pointer;
+    font-size: 13px; font-weight: 600; font-family: inherit;
+  }
+  button.action:hover { background: var(--accent-dark); }
+  button.ghost { background: transparent; color: var(--accent); border: 1px solid var(--accent); }
+  button.ghost:hover { background: #eaf2fa; }
+  canvas {
+    background: white; border: 1px solid var(--line); border-radius: 6px;
+    display: block; width: 100%; height: 520px; max-width: 100%;
+  }
+  canvas.short { height: 400px; }
+  @media (max-width: 720px) { canvas { height: 420px; } canvas.short { height: 340px; } }
+  .result-box {
+    background: #eaf5e8; border-left: 4px solid var(--good); padding: 10px 14px;
+    border-radius: 4px; margin-top: 10px; font-family: "SF Mono", Menlo, monospace; font-size: 13px;
+  }
+  .warn-box {
+    background: #fff4e5; border-left: 4px solid #d68000; padding: 10px 14px;
+    border-radius: 4px; margin-top: 10px; font-size: 13px;
+  }
+  .eq { font-family: "Cambria Math", "Times New Roman", serif; font-size: 15px; background: #fafcfd; padding: 8px 14px; border-radius: 5px; border-left: 3px solid var(--accent); margin: 8px 0; }
+  table { border-collapse: collapse; width: 100%; font-size: 13px; margin-top: 8px; }
+  th { background: var(--accent); color: white; padding: 7px 10px; text-align: left; }
+  td { padding: 6px 10px; border-bottom: 1px solid var(--line); }
+  .kbd { font-family: monospace; background: #eef2f6; padding: 1px 6px; border-radius: 4px; font-size: 12px; border: 1px solid var(--line);}
+  footer { text-align: center; color: var(--muted); padding: 24px; font-size: 12px; }
+  .quiz-q { border: 1px solid var(--line); border-radius: 6px; padding: 12px 14px; margin: 12px 0; background: white;}
+  .quiz-q.correct { border-color: var(--good); background: #edf8ee; }
+  .quiz-q.wrong { border-color: var(--warn); background: #fdeded; }
+  .quiz-q .explain { font-size: 12px; color: var(--muted); margin-top: 6px; display: none; padding: 8px 10px; background: #f3f6fb; border-radius: 4px;}
+  .quiz-q.answered .explain { display: block; }
+  .quiz-opt { display: block; margin: 6px 0; font-size: 13px; }
+  .learn { color: var(--muted); font-size: 13px; border-left: 3px solid #e0e6ec; padding-left: 12px; margin: 10px 0; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="lab">Evaristo Critical Zone Hydrology Lab</div>
+  <h1>Stable Isotope Hydrology — Interactive Portal</h1>
+  <p>Graduate teaching tool. Companion to the Training Manual (.docx) and Exercise Workbook (.xlsx).</p>
+</header>
+
+<nav id="nav">
+  <button class="active" data-tab="overview">Overview</button>
+  <button data-tab="gmwl">GMWL / LMWL</button>
+  <button data-tab="rayleigh">Rayleigh</button>
+  <button data-tab="cg">Craig–Gordon</button>
+  <button data-tab="hydro">Hydrograph</button>
+  <button data-tab="mixing">Plant Mixing</button>
+  <button data-tab="evap">Lake E/I</button>
+  <button data-tab="quiz">Self-Check Quiz</button>
+  <button data-tab="ref">Key Equations</button>
+</nav>
+
+<main>
+
+  <!-- =================== OVERVIEW =================== -->
+  <section id="tab-overview" class="tab active">
+    <div class="panel">
+      <h2>Welcome to the Interactive Portal</h2>
+      <p>This browser-based portal provides <strong>hands-on widgets</strong> for exploring the core concepts of stable isotope hydrology. It complements the Training Manual (.docx), which provides the theory and problem sets, and the Exercise Workbook (.xlsx), which provides the quantitative exercises.</p>
+
+      <h3>Suggested path through the portal</h3>
+      <div class="learn">
+        <strong>1.</strong> Read Module 1 of the manual → play with the <em>Rayleigh</em> widget to see how an air mass depletes during rainout.<br>
+        <strong>2.</strong> Read Module 2 → use the <em>GMWL / LMWL</em> widget to plot synthetic or your own precipitation data against the GMWL.<br>
+        <strong>3.</strong> Read Module 3 → use the <em>Craig–Gordon</em> widget to see how δ<sub>E</sub> depends on humidity and temperature, and the <em>Lake E/I</em> widget for mass balance.<br>
+        <strong>4.</strong> Read Module 4 → use the <em>Hydrograph</em> widget for two-component separation with uncertainty.<br>
+        <strong>5.</strong> Read Module 6 → use the <em>Plant Mixing</em> widget for xylem source apportionment.<br>
+        <strong>6.</strong> Test yourself in the <em>Self-Check Quiz</em>.
+      </div>
+
+      <h3>What you can change</h3>
+      <p>All yellow sliders and numeric inputs are editable — explore parameter space freely. The widgets use the same Majoube (1971) liquid–vapor fractionation and Craig–Gordon (1965) evaporation framework as the Excel workbook, so your numerical answers should agree to the last decimal.</p>
+
+      <h3>Learning objectives covered by the widgets</h3>
+      <ul>
+        <li>Predict Rayleigh depletion of vapor and rain as a function of temperature and remaining fraction.</li>
+        <li>Identify and interpret the offset between sample waters and the GMWL.</li>
+        <li>Quantify the relative importance of humidity, temperature, and kinetic fractionation for evaporative enrichment.</li>
+        <li>Perform a two-component hydrograph separation and recognise when uncertainty swamps the signal.</li>
+        <li>Apply linear mixing to xylem δ data.</li>
+        <li>Estimate E/I for a lake from a single measurement of δ<sub>L</sub>.</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- =================== GMWL / LMWL =================== -->
+  <section id="tab-gmwl" class="tab">
+    <div class="panel">
+      <h2>GMWL / LMWL Plotter</h2>
+      <p>Click on the plot to add a sample, or press <span class="kbd">Load demo</span> to use a one-year synthetic precipitation dataset. The app fits a least-squares line to the samples and overlays the Global Meteoric Water Line (δ²H = 8·δ¹⁸O + 10).</p>
+      <div class="row">
+        <div class="col">
+          <div class="controls">
+            <button class="action" onclick="loadGMWLDemo()">Load demo data</button>
+            <button class="ghost" onclick="clearGMWL()">Clear</button>
+            <label>Click mode:
+              <select id="gmwl-click-mode">
+                <option value="add">add sample</option>
+                <option value="pass">pass-through</option>
+              </select>
+            </label>
+            <div class="result-box" id="gmwl-stats">Add at least 3 points to fit.</div>
+            <div class="warn-box" style="font-size: 12px;">
+              Tip: Enter values directly by clicking on the plot. X-axis = δ¹⁸O, Y-axis = δ²H.
+              Try creating an evaporation trend (samples below GMWL with slope ≈ 5) and see how the intercept drops below 10.
+            </div>
+          </div>
+        </div>
+        <div class="col" style="flex: 2 1 420px;">
+          <canvas id="gmwl-canvas" width="720" height="520"></canvas>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- =================== RAYLEIGH =================== -->
+  <section id="tab-rayleigh" class="tab">
+    <div class="panel">
+      <h2>Rayleigh Distillation Simulator</h2>
+      <p>Closed-system condensation: δ = δ<sub>0</sub> + ε · ln(f). Move the sliders to see how the air-mass vapor and the falling rain evolve as the fraction of remaining vapor decreases. Majoube (1971) fractionation applied.</p>
+      <div class="row">
+        <div class="col">
+          <div class="controls">
+            <label>Temperature (°C) <input type="range" id="ray-T" min="-20" max="40" step="1" value="20"> <span class="val" id="ray-T-val">20</span></label>
+            <label>Initial vapor δ¹⁸O (‰) <input type="range" id="ray-d18" min="-30" max="0" step="0.2" value="-11"> <span class="val" id="ray-d18-val">-11.0</span></label>
+            <label>Initial vapor δ²H (‰) <input type="range" id="ray-d2" min="-250" max="0" step="1" value="-79"> <span class="val" id="ray-d2-val">-79</span></label>
+            <label>f (remaining vapor) <input type="range" id="ray-f" min="0.05" max="1.0" step="0.01" value="0.5"> <span class="val" id="ray-f-val">0.50</span></label>
+            <div class="result-box" id="ray-out"></div>
+            <div class="eq">δ<sub>vapor</sub> ≈ δ<sub>0</sub> + ε · ln(f); &nbsp; δ<sub>rain</sub> = δ<sub>vapor</sub> + ε</div>
+          </div>
+        </div>
+        <div class="col" style="flex: 2 1 420px;">
+          <canvas id="ray-canvas" width="720" height="520"></canvas>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- =================== CRAIG GORDON =================== -->
+  <section id="tab-cg" class="tab">
+    <div class="panel">
+      <h2>Craig–Gordon Evaporation Calculator</h2>
+      <p>Compute δ of the evaporative flux (δ<sub>E</sub>) and the limiting composition (δ*) as a function of temperature, relative humidity, kinetic coefficient, and ambient vapor composition. When h → 1, δ<sub>E</sub> is in equilibrium with the liquid; when h → 0, kinetic and equilibrium both matter.</p>
+      <div class="row">
+        <div class="col">
+          <div class="controls">
+            <label>Water T (°C) <input type="range" id="cg-T" min="0" max="40" step="1" value="25"><span class="val" id="cg-T-val">25</span></label>
+            <label>h (normalized RH) <input type="range" id="cg-h" min="0.1" max="0.99" step="0.01" value="0.65"><span class="val" id="cg-h-val">0.65</span></label>
+            <label>δ¹⁸O water (‰) <input type="range" id="cg-dL" min="-20" max="10" step="0.5" value="-4"><span class="val" id="cg-dL-val">-4.0</span></label>
+            <label>δ¹⁸O vapor (‰) <input type="range" id="cg-dA" min="-30" max="-5" step="0.5" value="-14"><span class="val" id="cg-dA-val">-14.0</span></label>
+            <label>n (turbulence) <input type="range" id="cg-n" min="0.5" max="1.0" step="0.05" value="0.5"><span class="val" id="cg-n-val">0.50</span></label>
+            <label>C<sub>k</sub> (‰) <input type="range" id="cg-Ck" min="14" max="32" step="0.5" value="28.6"><span class="val" id="cg-Ck-val">28.6</span></label>
+            <div class="result-box" id="cg-out"></div>
+            <div class="eq">δ<sub>E</sub> = [(δ<sub>L</sub> − ε⁺)/α⁺ − h·δ<sub>A</sub> − ε<sub>k</sub>] / [(1 − h) + ε<sub>k</sub>/1000]</div>
+          </div>
+        </div>
+        <div class="col" style="flex: 2 1 420px;">
+          <canvas id="cg-canvas" width="720" height="520"></canvas>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- =================== HYDROGRAPH =================== -->
+  <section id="tab-hydro" class="tab">
+    <div class="panel">
+      <h2>Two-Component Hydrograph Separation</h2>
+      <p>Given pre-event (old), event (new), and stream isotopic compositions with their uncertainties, compute the pre-event (old-water) fraction of streamflow and its Gaussian propagated uncertainty (Genereux 1998).</p>
+      <div class="row">
+        <div class="col">
+          <div class="controls">
+            <label>δ pre-event C<sub>p</sub> (‰) <input type="number" id="h-cp" value="-8.5" step="0.1"></label>
+            <label>SD C<sub>p</sub> (‰) <input type="number" id="h-scp" value="0.15" step="0.05"></label>
+            <label>δ event C<sub>e</sub> (‰) <input type="number" id="h-ce" value="-14.0" step="0.1"></label>
+            <label>SD C<sub>e</sub> (‰) <input type="number" id="h-sce" value="0.40" step="0.05"></label>
+            <label>δ stream C<sub>t</sub> (‰) <input type="number" id="h-ct" value="-11.2" step="0.1"></label>
+            <label>SD C<sub>t</sub> (‰) <input type="number" id="h-sct" value="0.15" step="0.05"></label>
+            <button class="action" onclick="computeHydro()">Compute f<sub>pre</sub></button>
+            <div class="result-box" id="hydro-out">Enter values and press Compute.</div>
+            <div class="eq">f<sub>pre</sub> = (C<sub>t</sub> − C<sub>e</sub>) / (C<sub>p</sub> − C<sub>e</sub>)</div>
+          </div>
+        </div>
+        <div class="col" style="flex: 2 1 420px;">
+          <canvas id="hydro-canvas" class="short" width="720" height="400"></canvas>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- =================== PLANT MIXING =================== -->
+  <section id="tab-mixing" class="tab">
+    <div class="panel">
+      <h2>Plant-Water Two-Source Mixing Model</h2>
+      <p>Given two end-members (e.g., shallow soil water and groundwater) and a xylem sample, compute the proportional contribution from each source with uncertainty.</p>
+      <div class="row">
+        <div class="col">
+          <div class="controls">
+            <label>δ shallow soil (‰) <input type="number" id="m-a" value="-4.0" step="0.1"></label>
+            <label>SD soil <input type="number" id="m-sa" value="0.5" step="0.1"></label>
+            <label>δ groundwater (‰) <input type="number" id="m-b" value="-9.0" step="0.1"></label>
+            <label>SD GW <input type="number" id="m-sb" value="0.4" step="0.1"></label>
+            <label>δ xylem (‰) <input type="number" id="m-x" value="-6.5" step="0.1"></label>
+            <label>SD xylem <input type="number" id="m-sx" value="0.3" step="0.1"></label>
+            <button class="action" onclick="computeMix()">Compute f<sub>GW</sub></button>
+            <div class="result-box" id="mix-out">Enter values and press Compute.</div>
+            <div class="eq">f<sub>GW</sub> = (δ<sub>x</sub> − δ<sub>soil</sub>) / (δ<sub>GW</sub> − δ<sub>soil</sub>)</div>
+          </div>
+        </div>
+        <div class="col" style="flex: 2 1 420px;">
+          <canvas id="mix-canvas" class="short" width="720" height="400"></canvas>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- =================== LAKE E/I =================== -->
+  <section id="tab-evap" class="tab">
+    <div class="panel">
+      <h2>Lake Evaporation-to-Inflow (E/I)</h2>
+      <p>Estimate E/I from a single measurement of lake δ¹⁸O using Craig–Gordon parameters in the Welhan–Skrzypek steady-state form.</p>
+      <div class="row">
+        <div class="col">
+          <div class="controls">
+            <label>T (°C) <input type="range" id="ei-T" min="5" max="35" step="1" value="20"><span class="val" id="ei-T-val">20</span></label>
+            <label>h (RH) <input type="range" id="ei-h" min="0.2" max="0.95" step="0.01" value="0.65"><span class="val" id="ei-h-val">0.65</span></label>
+            <label>δ¹⁸O inflow (‰) <input type="range" id="ei-dI" min="-20" max="0" step="0.5" value="-10"><span class="val" id="ei-dI-val">-10.0</span></label>
+            <label>δ¹⁸O lake (‰) <input type="range" id="ei-dL" min="-15" max="5" step="0.5" value="-5.5"><span class="val" id="ei-dL-val">-5.5</span></label>
+            <label>δ¹⁸O vapor (‰) <input type="range" id="ei-dA" min="-30" max="-5" step="0.5" value="-19.4"><span class="val" id="ei-dA-val">-19.4</span></label>
+            <label>C<sub>k</sub> (‰) <input type="range" id="ei-Ck" min="10" max="32" step="0.5" value="14.2"><span class="val" id="ei-Ck-val">14.2</span></label>
+            <div class="result-box" id="ei-out"></div>
+            <div class="eq">E/I = (δ<sub>L</sub> − δ<sub>I</sub>) / [ m·(δ* − δ<sub>L</sub>) ]</div>
+          </div>
+        </div>
+        <div class="col" style="flex: 2 1 420px;">
+          <canvas id="ei-canvas" width="720" height="520"></canvas>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- =================== QUIZ =================== -->
+  <section id="tab-quiz" class="tab">
+    <div class="panel">
+      <h2>Self-Check Quiz</h2>
+      <p>Ten graduate-level multiple-choice questions. Answers are graded immediately with a short explanation.</p>
+      <div id="quiz"></div>
+      <div style="margin-top: 16px;">
+        <button class="action" onclick="scoreQuiz()">Score my answers</button>
+        <button class="ghost" onclick="resetQuiz()">Reset</button>
+      </div>
+      <div class="result-box" id="quiz-score" style="display:none;"></div>
+    </div>
+  </section>
+
+  <!-- =================== REFERENCE =================== -->
+  <section id="tab-ref" class="tab">
+    <div class="panel">
+      <h2>Key Equations Reference</h2>
+
+      <h3>Delta notation</h3>
+      <div class="eq">δ = (R<sub>sample</sub> / R<sub>standard</sub> − 1) × 1000   [‰]</div>
+
+      <h3>Equilibrium fractionation (Majoube 1971, liquid–vapor)</h3>
+      <div class="eq">10³ ln α(¹⁸O) = 1.137·(10⁶/T²) − 0.4156·(10³/T) − 2.0667</div>
+      <div class="eq">10³ ln α(²H) = 24.844·(10⁶/T²) − 76.248·(10³/T) + 52.612   (T in K)</div>
+
+      <h3>Rayleigh distillation</h3>
+      <div class="eq">δ ≈ δ<sub>0</sub> + ε · ln(f);  δ<sub>rain</sub> = δ<sub>vapor</sub> + ε</div>
+
+      <h3>Meteoric water line & d-excess</h3>
+      <div class="eq">GMWL:  δ²H = 8·δ¹⁸O + 10</div>
+      <div class="eq">d-excess:  d = δ²H − 8·δ¹⁸O</div>
+
+      <h3>Craig–Gordon (1965)</h3>
+      <div class="eq">δ<sub>E</sub> = [(δ<sub>L</sub> − ε⁺)/α⁺ − h·δ<sub>A</sub> − ε<sub>k</sub>] / [(1 − h) + ε<sub>k</sub>/1000]</div>
+      <div class="eq">ε<sub>k</sub> ≈ n·C<sub>k</sub>·(1 − h)     (Merlivat 1978)</div>
+
+      <h3>Lake E/I (Welhan–Skrzypek form)</h3>
+      <div class="eq">m = (h − 10⁻³·(ε<sub>k</sub> + ε⁺)) / (1 − h + 10⁻³·ε<sub>k</sub>)</div>
+      <div class="eq">δ* = (h·δ<sub>A</sub> + ε<sub>k</sub> + ε⁺/α⁺) / (h − (ε<sub>k</sub> + ε⁺/α⁺)/1000)</div>
+      <div class="eq">E/I = (δ<sub>L</sub> − δ<sub>I</sub>) / [ m·(δ* − δ<sub>L</sub>) ]</div>
+
+      <h3>Two-component hydrograph separation</h3>
+      <div class="eq">Q<sub>pre</sub> = Q<sub>t</sub>·(C<sub>t</sub> − C<sub>e</sub>) / (C<sub>p</sub> − C<sub>e</sub>)</div>
+
+      <h3>Young water fraction (Kirchner 2016)</h3>
+      <div class="eq">F<sub>yw</sub> ≈ A<sub>stream</sub> / A<sub>precip</sub>   (seasonal amplitude ratio)</div>
+
+      <h3>Linear isotope mixing (2 sources)</h3>
+      <div class="eq">f<sub>1</sub> = (δ<sub>mix</sub> − δ<sub>2</sub>) / (δ<sub>1</sub> − δ<sub>2</sub>)</div>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  <div style="font-weight:600; color: var(--accent-dark); margin-bottom: 4px;">Evaristo Critical Zone Hydrology Lab</div>
+  Part of the Stable Isotope Hydrology Graduate Training Portfolio. Pair with the .docx manual and .xlsx exercises for a complete graduate curriculum.
+</footer>
+
+<script>
+// ====================================================================
+// NAV
+// ====================================================================
+document.querySelectorAll('#nav button').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('#nav button').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.tab').forEach(s => s.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById('tab-' + btn.dataset.tab).classList.add('active');
+    // Redraw after the browser has applied layout so canvases have real sizes.
+    requestAnimationFrame(() => { redrawAll(); requestAnimationFrame(redrawAll); });
+  });
+});
+
+// ====================================================================
+// PHYSICS HELPERS
+// ====================================================================
+function alpha18(TK) {
+  const lnA = 1.137 * (1e6/(TK*TK)) - 0.4156 * (1000/TK) - 2.0667; // per mil
+  return Math.exp(lnA / 1000);
+}
+function alpha2H(TK) {
+  const lnA = 24.844 * (1e6/(TK*TK)) - 76.248 * (1000/TK) + 52.612;
+  return Math.exp(lnA / 1000);
+}
+function eps(alpha) { return (alpha - 1) * 1000; }
+
+// ====================================================================
+// CANVAS HELPERS
+// ====================================================================
+function resize(canvas) {
+  const dpr = window.devicePixelRatio || 1;
+  const rect = canvas.getBoundingClientRect();
+  // Fallback for hidden tabs — getBoundingClientRect returns 0. Use fallback so
+  // we still render something; a subsequent redraw (on tab activation) will use
+  // the real size.
+  let w = rect.width, h = rect.height;
+  if (w < 10 || h < 10) {
+    w = parseInt(canvas.getAttribute('width')) || 720;
+    h = parseInt(canvas.getAttribute('height')) || 520;
+  }
+  canvas.width = w * dpr;
+  canvas.height = h * dpr;
+  canvas.style.width = '';   // let CSS govern display size
+  canvas.getContext('2d').setTransform(dpr, 0, 0, dpr, 0, 0);
+  return { w, h };
+}
+function axes(ctx, W, H, xmin, xmax, ymin, ymax, xlabel, ylabel, opts={}) {
+  const m = { l: 56, r: 18, t: 14, b: 40 };
+  const px = v => m.l + (v - xmin) / (xmax - xmin) * (W - m.l - m.r);
+  const py = v => H - m.b - (v - ymin) / (ymax - ymin) * (H - m.t - m.b);
+  ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, W, H);
+  ctx.strokeStyle = '#dce4ec'; ctx.lineWidth = 1;
+  // grid
+  const xticks = 6, yticks = 6;
+  ctx.font = '11px Arial'; ctx.fillStyle = '#5c6b7a';
+  for (let i = 0; i <= xticks; i++) {
+    const v = xmin + (xmax - xmin) * i / xticks;
+    const x = px(v);
+    ctx.beginPath(); ctx.moveTo(x, m.t); ctx.lineTo(x, H - m.b); ctx.stroke();
+    ctx.textAlign = 'center'; ctx.fillText(v.toFixed(1), x, H - m.b + 14);
+  }
+  for (let i = 0; i <= yticks; i++) {
+    const v = ymin + (ymax - ymin) * i / yticks;
+    const y = py(v);
+    ctx.beginPath(); ctx.moveTo(m.l, y); ctx.lineTo(W - m.r, y); ctx.stroke();
+    ctx.textAlign = 'right'; ctx.fillText(v.toFixed(1), m.l - 6, y + 4);
+  }
+  // axis labels
+  ctx.fillStyle = '#1b2733'; ctx.font = '12px Arial';
+  ctx.textAlign = 'center';
+  ctx.fillText(xlabel, m.l + (W - m.l - m.r)/2, H - 8);
+  ctx.save(); ctx.translate(14, m.t + (H - m.t - m.b)/2); ctx.rotate(-Math.PI/2);
+  ctx.fillText(ylabel, 0, 0); ctx.restore();
+  return { px, py, m };
+}
+
+// ====================================================================
+// GMWL / LMWL
+// ====================================================================
+const gmwlCanvas = document.getElementById('gmwl-canvas');
+let gmwlPoints = [];
+
+function loadGMWLDemo() {
+  gmwlPoints = [
+    { x: -13.5, y: -98 }, { x: -12.8, y: -93.1 }, { x: -9.8, y: -68 }, { x: -8.0, y: -54 },
+    { x: -5.5, y: -33 }, { x: -3.2, y: -15 }, { x: -2.1, y: -8 }, { x: -4.0, y: -22 },
+    { x: -6.8, y: -44 }, { x: -8.5, y: -58 }, { x: -11.0, y: -78 }, { x: -13.0, y: -95 }
+  ];
+  drawGMWL();
+}
+function clearGMWL() { gmwlPoints = []; drawGMWL(); }
+
+function drawGMWL() {
+  const { w: W, h: H } = resize(gmwlCanvas);
+  const ctx = gmwlCanvas.getContext('2d');
+  const xmin = -25, xmax = 5, ymin = -200, ymax = 30;
+  const a = axes(ctx, W, H, xmin, xmax, ymin, ymax, 'δ¹⁸O (‰, VSMOW)', 'δ²H (‰, VSMOW)');
+
+  // GMWL line
+  ctx.strokeStyle = '#b9b9b9'; ctx.setLineDash([5,5]); ctx.lineWidth = 1.6;
+  ctx.beginPath();
+  for (let x = xmin; x <= xmax; x += 0.5) {
+    const y = 8 * x + 10;
+    if (x === xmin) ctx.moveTo(a.px(x), a.py(y)); else ctx.lineTo(a.px(x), a.py(y));
+  }
+  ctx.stroke(); ctx.setLineDash([]);
+  ctx.fillStyle = '#7a7a7a';
+  ctx.font = '11px Arial'; ctx.textAlign = 'left';
+  ctx.fillText('GMWL  δ²H = 8·δ¹⁸O + 10', a.px(-22), a.py(8*-22+10) - 6);
+
+  // points
+  ctx.fillStyle = '#2e75b6';
+  gmwlPoints.forEach(p => {
+    ctx.beginPath(); ctx.arc(a.px(p.x), a.py(p.y), 4.5, 0, 2*Math.PI); ctx.fill();
+  });
+
+  // fit
+  const box = document.getElementById('gmwl-stats');
+  if (gmwlPoints.length >= 2) {
+    const N = gmwlPoints.length;
+    const mx = gmwlPoints.reduce((s,p)=>s+p.x,0)/N;
+    const my = gmwlPoints.reduce((s,p)=>s+p.y,0)/N;
+    const sxy = gmwlPoints.reduce((s,p)=>s+(p.x-mx)*(p.y-my),0);
+    const sxx = gmwlPoints.reduce((s,p)=>s+(p.x-mx)*(p.x-mx),0);
+    const slope = sxy/sxx;
+    const intercept = my - slope*mx;
+    // R2
+    const syy = gmwlPoints.reduce((s,p)=>s+(p.y-my)*(p.y-my),0);
+    const ssr = gmwlPoints.reduce((s,p)=>{ const yh = slope*p.x+intercept; return s+(p.y-yh)*(p.y-yh); },0);
+    const R2 = 1 - ssr/syy;
+    // LMWL line
+    ctx.strokeStyle = '#2e75b6'; ctx.lineWidth = 2;
+    ctx.beginPath();
+    for (let x = xmin; x <= xmax; x += 0.5) {
+      const y = slope*x + intercept;
+      if (x === xmin) ctx.moveTo(a.px(x), a.py(y)); else ctx.lineTo(a.px(x), a.py(y));
+    }
+    ctx.stroke();
+    const dex = gmwlPoints.reduce((s,p)=>s+(p.y-8*p.x),0)/N;
+    box.innerHTML =
+      `LMWL: δ²H = ${slope.toFixed(2)}·δ¹⁸O + ${intercept.toFixed(2)}<br>` +
+      `R² = ${R2.toFixed(4)} &nbsp;&nbsp; n = ${N}<br>` +
+      `Mean d-excess = ${dex.toFixed(2)} ‰<br>` +
+      `Δslope(LMWL−GMWL) = ${(slope-8).toFixed(2)}<br>` +
+      `Δintercept = ${(intercept-10).toFixed(2)}`;
+  } else {
+    box.innerHTML = 'Add at least 2 points to fit.';
+  }
+}
+
+gmwlCanvas.addEventListener('click', (ev) => {
+  if (document.getElementById('gmwl-click-mode').value !== 'add') return;
+  const rect = gmwlCanvas.getBoundingClientRect();
+  const W = rect.width, H = rect.height;
+  const xmin = -25, xmax = 5, ymin = -200, ymax = 30;
+  const m = { l: 56, r: 18, t: 14, b: 40 };
+  const cx = ev.clientX - rect.left, cy = ev.clientY - rect.top;
+  if (cx < m.l || cx > W - m.r || cy < m.t || cy > H - m.b) return;
+  const xVal = xmin + (cx - m.l) / (W - m.l - m.r) * (xmax - xmin);
+  const yVal = ymin + (H - m.b - cy) / (H - m.t - m.b) * (ymax - ymin);
+  gmwlPoints.push({ x: xVal, y: yVal });
+  drawGMWL();
+});
+
+// ====================================================================
+// RAYLEIGH
+// ====================================================================
+function bindRange(id, valId, fmt) {
+  const el = document.getElementById(id);
+  const out = document.getElementById(valId);
+  const update = () => {
+    out.textContent = fmt ? fmt(parseFloat(el.value)) : el.value;
+    redrawAll();
+  };
+  el.addEventListener('input', update);
+  update();
+}
+function drawRayleigh() {
+  const c = document.getElementById('ray-canvas'); if (!c) return;
+  const { w: W, h: H } = resize(c);
+  const ctx = c.getContext('2d');
+  const T = parseFloat(document.getElementById('ray-T').value);
+  const d18_0 = parseFloat(document.getElementById('ray-d18').value);
+  const d2_0 = parseFloat(document.getElementById('ray-d2').value);
+  const fmark = parseFloat(document.getElementById('ray-f').value);
+  const TK = T + 273.15;
+  const e18 = eps(alpha18(TK)), e2 = eps(alpha2H(TK));
+
+  // Build trajectory
+  const trajV = [], trajR = [];
+  for (let fi = 100; fi >= 5; fi -= 1) {
+    const f = fi / 100;
+    const v18 = d18_0 + e18 * Math.log(f);
+    const v2 = d2_0 + e2 * Math.log(f);
+    trajV.push({ x: v18, y: v2 });
+    trajR.push({ x: v18 + e18, y: v2 + e2 });
+  }
+
+  const xmin = -45, xmax = 5, ymin = -350, ymax = 30;
+  const a = axes(ctx, W, H, xmin, xmax, ymin, ymax, 'δ¹⁸O (‰)', 'δ²H (‰)');
+
+  // GMWL
+  ctx.strokeStyle = '#b9b9b9'; ctx.setLineDash([5,5]); ctx.lineWidth = 1.3;
+  ctx.beginPath();
+  for (let x = xmin; x <= xmax; x += 0.5) {
+    const y = 8 * x + 10;
+    if (x === xmin) ctx.moveTo(a.px(x), a.py(y)); else ctx.lineTo(a.px(x), a.py(y));
+  }
+  ctx.stroke(); ctx.setLineDash([]);
+  ctx.fillStyle = '#7a7a7a'; ctx.font = '11px Arial'; ctx.textAlign = 'left';
+  ctx.fillText('GMWL', a.px(-40), a.py(8*-40+10) + 14);
+
+  // trajectory
+  function drawLine(pts, color, label) {
+    ctx.strokeStyle = color; ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    pts.forEach((p, i) => {
+      i === 0 ? ctx.moveTo(a.px(p.x), a.py(p.y)) : ctx.lineTo(a.px(p.x), a.py(p.y));
+    });
+    ctx.stroke();
+  }
+  drawLine(trajV, '#2e75b6', 'vapor');
+  drawLine(trajR, '#c62828', 'rain');
+
+  // marker at f
+  const vm = { x: d18_0 + e18*Math.log(fmark), y: d2_0 + e2*Math.log(fmark) };
+  const rm = { x: vm.x + e18, y: vm.y + e2 };
+  ctx.fillStyle = '#2e75b6';
+  ctx.beginPath(); ctx.arc(a.px(vm.x), a.py(vm.y), 6, 0, 2*Math.PI); ctx.fill();
+  ctx.fillStyle = '#c62828';
+  ctx.beginPath(); ctx.arc(a.px(rm.x), a.py(rm.y), 6, 0, 2*Math.PI); ctx.fill();
+
+  // legend
+  ctx.fillStyle = '#2e75b6'; ctx.fillRect(W-130, 18, 12, 4);
+  ctx.fillStyle = '#c62828'; ctx.fillRect(W-130, 36, 12, 4);
+  ctx.fillStyle = '#1b2733'; ctx.textAlign = 'left'; ctx.font = '12px Arial';
+  ctx.fillText('vapor trajectory', W-112, 23);
+  ctx.fillText('rain trajectory', W-112, 41);
+
+  // readout
+  document.getElementById('ray-out').innerHTML =
+    `ε(¹⁸O) = ${e18.toFixed(2)} ‰, ε(²H) = ${e2.toFixed(2)} ‰<br>` +
+    `@ f = ${fmark.toFixed(2)}: δ<sub>vapor</sub> = (${vm.x.toFixed(2)}, ${vm.y.toFixed(1)}) ‰<br>` +
+    `δ<sub>rain</sub> = (${rm.x.toFixed(2)}, ${rm.y.toFixed(1)}) ‰<br>` +
+    `d-excess<sub>rain</sub> = ${(rm.y - 8*rm.x).toFixed(2)} ‰`;
+}
+
+// ====================================================================
+// CRAIG GORDON
+// ====================================================================
+function drawCG() {
+  const c = document.getElementById('cg-canvas'); if (!c) return;
+  const { w: W, h: H } = resize(c);
+  const ctx = c.getContext('2d');
+  const T = parseFloat(document.getElementById('cg-T').value);
+  const h = parseFloat(document.getElementById('cg-h').value);
+  const dL = parseFloat(document.getElementById('cg-dL').value);
+  const dA = parseFloat(document.getElementById('cg-dA').value);
+  const n = parseFloat(document.getElementById('cg-n').value);
+  const Ck = parseFloat(document.getElementById('cg-Ck').value);
+  const TK = T + 273.15;
+  const a18 = alpha18(TK); const e18 = eps(a18);
+
+  // Sweep h
+  const pts = [], ptsStar = [];
+  for (let hh = 0.05; hh <= 0.98; hh += 0.01) {
+    const ek = n * Ck * (1 - hh);
+    const dE = ((dL - e18) / a18 - hh * dA - ek) / ((1 - hh) + ek/1000);
+    const dStar = (hh * dA + ek + e18 / a18) / (hh - (ek + e18/a18)/1000);
+    pts.push({ x: hh, y: dE });
+    ptsStar.push({ x: hh, y: dStar });
+  }
+
+  const ymin = Math.min(-60, Math.min(...pts.map(p=>p.y))-5);
+  const ymax = Math.max(30, Math.max(...ptsStar.filter(p=>isFinite(p.y) && p.y<80).map(p=>p.y))+5);
+  const a = axes(ctx, W, H, 0, 1, ymin, ymax, 'h (normalized RH)', 'δ (‰)');
+
+  function drawPts(arr, color) {
+    ctx.strokeStyle = color; ctx.lineWidth = 2.3;
+    ctx.beginPath();
+    let started = false;
+    arr.forEach(p => {
+      if (!isFinite(p.y) || p.y < ymin || p.y > ymax) { started = false; return; }
+      const x = a.px(p.x), y = a.py(p.y);
+      if (!started) { ctx.moveTo(x, y); started = true; } else ctx.lineTo(x, y);
+    });
+    ctx.stroke();
+  }
+  drawPts(pts, '#2e75b6');
+  drawPts(ptsStar, '#c62828');
+
+  // marker at current h
+  const ek0 = n*Ck*(1-h);
+  const dE0 = ((dL - e18)/a18 - h*dA - ek0) / ((1-h) + ek0/1000);
+  const dStar0 = (h*dA + ek0 + e18/a18) / (h - (ek0+e18/a18)/1000);
+  ctx.fillStyle = '#2e75b6';
+  ctx.beginPath(); ctx.arc(a.px(h), a.py(dE0), 6, 0, 2*Math.PI); ctx.fill();
+  ctx.fillStyle = '#c62828';
+  if (isFinite(dStar0) && dStar0 > ymin && dStar0 < ymax) {
+    ctx.beginPath(); ctx.arc(a.px(h), a.py(dStar0), 6, 0, 2*Math.PI); ctx.fill();
+  }
+  // δL line
+  ctx.strokeStyle = '#888'; ctx.setLineDash([3,4]);
+  ctx.beginPath(); ctx.moveTo(a.px(0), a.py(dL)); ctx.lineTo(a.px(1), a.py(dL)); ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.fillStyle = '#555'; ctx.textAlign = 'left';
+  ctx.fillText('δ_L', a.px(0.02), a.py(dL) - 4);
+
+  // legend
+  ctx.fillStyle = '#2e75b6'; ctx.fillRect(W-130, 18, 12, 4);
+  ctx.fillStyle = '#c62828'; ctx.fillRect(W-130, 36, 12, 4);
+  ctx.fillStyle = '#1b2733'; ctx.fillText('δ_E (evap flux)', W-112, 23);
+  ctx.fillText('δ* (limit)', W-112, 41);
+
+  document.getElementById('cg-out').innerHTML =
+    `ε⁺(¹⁸O) = ${e18.toFixed(2)} ‰, α⁺ = ${a18.toFixed(5)}<br>` +
+    `ε<sub>k</sub> = ${ek0.toFixed(2)} ‰<br>` +
+    `δ<sub>E</sub> = ${dE0.toFixed(2)} ‰<br>` +
+    `δ* = ${isFinite(dStar0)?dStar0.toFixed(2):'undef'} ‰`;
+}
+
+// ====================================================================
+// HYDROGRAPH
+// ====================================================================
+function computeHydro() {
+  const cp = parseFloat(document.getElementById('h-cp').value);
+  const ce = parseFloat(document.getElementById('h-ce').value);
+  const ct = parseFloat(document.getElementById('h-ct').value);
+  const scp = parseFloat(document.getElementById('h-scp').value);
+  const sce = parseFloat(document.getElementById('h-sce').value);
+  const sct = parseFloat(document.getElementById('h-sct').value);
+  const denom = cp - ce;
+  const f = (ct - ce) / denom;
+  const dfdcp = -(ct - ce)/(denom*denom);
+  const dfdce = (ct - cp)/(denom*denom);
+  const dfdct = 1/denom;
+  const sf = Math.sqrt( dfdcp*dfdcp*scp*scp + dfdce*dfdce*sce*sce + dfdct*dfdct*sct*sct );
+  const lo = f - 1.96*sf, hi = f + 1.96*sf;
+  const fe = 1 - f;
+  document.getElementById('hydro-out').innerHTML =
+    `f<sub>pre</sub> = ${f.toFixed(3)} ± ${sf.toFixed(3)} (1σ)<br>` +
+    `95% CI: [${lo.toFixed(3)}, ${hi.toFixed(3)}]<br>` +
+    `f<sub>event</sub> = ${fe.toFixed(3)}<br>` +
+    (sf > 0.3*Math.abs(f) ?
+      '<span style="color:#c62828">Warning: uncertainty is >30% of signal — end-members too similar?</span>' :
+      '<span style="color:#2e7d32">Signal-to-noise OK.</span>');
+
+  // bar chart
+  const c = document.getElementById('hydro-canvas');
+  const { w: W, h: H } = resize(c);
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = 'white'; ctx.fillRect(0, 0, W, H);
+  const barX = W/3, barY = 40, barW = W/3, barH = H - 80;
+  // full bar (stream flow = 100%)
+  const fClamped = Math.max(0, Math.min(1, f));
+  ctx.fillStyle = '#2e75b6'; ctx.fillRect(barX, barY, barW, barH * fClamped);
+  ctx.fillStyle = '#f4a261'; ctx.fillRect(barX, barY + barH * fClamped, barW, barH * (1 - fClamped));
+  ctx.fillStyle = 'white'; ctx.font = 'bold 14px Arial'; ctx.textAlign = 'center';
+  ctx.fillText('Pre-event (old): ' + (fClamped*100).toFixed(1) + '%', barX + barW/2, barY + barH*fClamped/2 + 5);
+  ctx.fillText('Event (new): ' + ((1-fClamped)*100).toFixed(1) + '%', barX + barW/2, barY + barH*fClamped + barH*(1-fClamped)/2 + 5);
+  ctx.fillStyle = '#1b2733'; ctx.fillText('Two-Component Separation', W/2, 26);
+
+  // error bar
+  ctx.strokeStyle = '#1b2733'; ctx.lineWidth = 1.5;
+  const ey = barY + barH * fClamped;
+  const eyHi = barY + barH * Math.max(0, Math.min(1, lo));
+  const eyLo = barY + barH * Math.max(0, Math.min(1, hi));
+  ctx.beginPath(); ctx.moveTo(barX + barW + 20, eyHi); ctx.lineTo(barX + barW + 20, eyLo); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(barX + barW + 15, eyHi); ctx.lineTo(barX + barW + 25, eyHi); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(barX + barW + 15, eyLo); ctx.lineTo(barX + barW + 25, eyLo); ctx.stroke();
+  ctx.font = '11px Arial'; ctx.textAlign = 'left';
+  ctx.fillText('95% CI', barX + barW + 30, ey + 4);
+}
+
+// ====================================================================
+// PLANT MIXING
+// ====================================================================
+function computeMix() {
+  const a = parseFloat(document.getElementById('m-a').value);
+  const b = parseFloat(document.getElementById('m-b').value);
+  const x = parseFloat(document.getElementById('m-x').value);
+  const sa = parseFloat(document.getElementById('m-sa').value);
+  const sb = parseFloat(document.getElementById('m-sb').value);
+  const sx = parseFloat(document.getElementById('m-sx').value);
+  const denom = b - a;
+  const f = (x - a) / denom;
+  const dfda = -(b - x)/(denom*denom);
+  const dfdb = -(x - a)/(denom*denom);
+  const dfdx = 1/denom;
+  const sf = Math.sqrt(dfda*dfda*sa*sa + dfdb*dfdb*sb*sb + dfdx*dfdx*sx*sx);
+  document.getElementById('mix-out').innerHTML =
+    `f<sub>GW</sub> = ${f.toFixed(3)} ± ${sf.toFixed(3)} (1σ)<br>` +
+    `f<sub>soil</sub> = ${(1-f).toFixed(3)}<br>` +
+    `95% CI for f<sub>GW</sub>: [${Math.max(0,f-1.96*sf).toFixed(3)}, ${Math.min(1,f+1.96*sf).toFixed(3)}]`;
+
+  // draw mixing line
+  const c = document.getElementById('mix-canvas');
+  const { w: W, h: H } = resize(c);
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = 'white'; ctx.fillRect(0,0,W,H);
+  const margin = 60;
+  const allx = [a, b, x];
+  const xmin = Math.min(...allx) - 1.5, xmax = Math.max(...allx) + 1.5;
+  const ymin = 0, ymax = 1;
+  function px(v) { return margin + (v - xmin)/(xmax-xmin)*(W - 2*margin); }
+  function py(v) { return H - 40 - v*(H - 60); }
+  // axes
+  ctx.strokeStyle = '#dce4ec'; ctx.fillStyle = '#5c6b7a';
+  ctx.beginPath(); ctx.moveTo(margin, H-40); ctx.lineTo(W - margin, H-40); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(margin, 20); ctx.lineTo(margin, H-40); ctx.stroke();
+  ctx.textAlign = 'center';
+  for (let tk = 0; tk <= 1.001; tk += 0.25) {
+    ctx.fillText(tk.toFixed(2), margin - 20, py(tk)+4);
+    ctx.beginPath(); ctx.moveTo(margin-4, py(tk)); ctx.lineTo(margin, py(tk)); ctx.stroke();
+  }
+  ctx.fillStyle = '#1b2733'; ctx.font = 'bold 13px Arial';
+  ctx.fillText('Mixing line on δ axis', W/2, 18);
+  ctx.font = '12px Arial'; ctx.fillStyle = '#5c6b7a';
+  ctx.fillText('δ (‰)', W/2, H - 12);
+  ctx.save(); ctx.translate(18, H/2); ctx.rotate(-Math.PI/2);
+  ctx.fillText('f_GW', 0, 0); ctx.restore();
+
+  // line
+  ctx.strokeStyle = '#2e75b6'; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(px(a), py(0)); ctx.lineTo(px(b), py(1)); ctx.stroke();
+  // endmembers
+  ctx.fillStyle = '#888';
+  ctx.beginPath(); ctx.arc(px(a), py(0), 7, 0, 2*Math.PI); ctx.fill();
+  ctx.beginPath(); ctx.arc(px(b), py(1), 7, 0, 2*Math.PI); ctx.fill();
+  ctx.fillStyle = '#1b2733'; ctx.textAlign = 'center';
+  ctx.fillText('Soil (0)', px(a), py(0) + 22);
+  ctx.fillText('GW (1)', px(b), py(1) - 12);
+  // sample
+  const fClamped = Math.max(0, Math.min(1, f));
+  ctx.fillStyle = '#c62828';
+  ctx.beginPath(); ctx.arc(px(x), py(fClamped), 7, 0, 2*Math.PI); ctx.fill();
+  ctx.fillText('Xylem sample', px(x), py(fClamped) - 14);
+  // error bars
+  ctx.strokeStyle = '#c62828'; ctx.lineWidth = 1.4;
+  ctx.beginPath(); ctx.moveTo(px(x-sx), py(fClamped)); ctx.lineTo(px(x+sx), py(fClamped)); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(px(x), py(Math.max(0,fClamped-sf))); ctx.lineTo(px(x), py(Math.min(1,fClamped+sf))); ctx.stroke();
+}
+
+// ====================================================================
+// LAKE E/I
+// ====================================================================
+function drawEI() {
+  const c = document.getElementById('ei-canvas'); if (!c) return;
+  const { w: W, h: H } = resize(c);
+  const ctx = c.getContext('2d');
+  const T = parseFloat(document.getElementById('ei-T').value);
+  const h = parseFloat(document.getElementById('ei-h').value);
+  const dI = parseFloat(document.getElementById('ei-dI').value);
+  const dL = parseFloat(document.getElementById('ei-dL').value);
+  const dA = parseFloat(document.getElementById('ei-dA').value);
+  const Ck = parseFloat(document.getElementById('ei-Ck').value);
+  const n = 0.5;
+  const TK = T + 273.15;
+  const a18 = alpha18(TK); const e18 = eps(a18);
+  const ek = n * Ck * (1 - h);
+  const m = (h - 0.001*(ek + e18))/(1 - h + 0.001*ek);
+  const dStar = (h*dA + ek + e18/a18) / (h - (ek + e18/a18)/1000);
+  const EI = (dL - dI)/(m*(dStar - dL));
+
+  // sensitivity plot: E/I vs δ_L for current inputs
+  const xs = [], ys = [];
+  for (let dLL = dI; dLL <= dStar - 0.5; dLL += 0.05) {
+    xs.push(dLL);
+    ys.push((dLL - dI)/(m*(dStar - dLL)));
+  }
+  const xmin = dI - 1, xmax = dStar + 1;
+  const ymin = 0, ymax = 1.2;
+  const a = axes(ctx, W, H, xmin, xmax, ymin, ymax, 'δ¹⁸O_lake (‰)', 'E/I');
+
+  ctx.strokeStyle = '#2e75b6'; ctx.lineWidth = 2.3;
+  ctx.beginPath();
+  let started = false;
+  for (let i = 0; i < xs.length; i++) {
+    if (!isFinite(ys[i]) || ys[i] < ymin || ys[i] > ymax) { started = false; continue; }
+    const xx = a.px(xs[i]), yy = a.py(ys[i]);
+    if (!started) { ctx.moveTo(xx, yy); started = true; } else ctx.lineTo(xx, yy);
+  }
+  ctx.stroke();
+
+  // δ_I and δ* markers
+  ctx.strokeStyle = '#aaa'; ctx.setLineDash([3,4]);
+  ctx.beginPath(); ctx.moveTo(a.px(dI), a.py(0)); ctx.lineTo(a.px(dI), a.py(ymax)); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(a.px(dStar), a.py(0)); ctx.lineTo(a.px(dStar), a.py(ymax)); ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.fillStyle = '#666'; ctx.font = '11px Arial'; ctx.textAlign = 'center';
+  ctx.fillText('δ_I', a.px(dI), a.py(ymax) - 4);
+  ctx.fillText('δ*', a.px(dStar), a.py(ymax) - 4);
+  // current
+  if (isFinite(EI) && EI >= 0 && EI <= ymax) {
+    ctx.fillStyle = '#c62828';
+    ctx.beginPath(); ctx.arc(a.px(dL), a.py(EI), 7, 0, 2*Math.PI); ctx.fill();
+  }
+  const interp = EI<0.1 ? 'throughflow-dominated' : EI<0.5 ? 'moderate evap' : EI<0.9 ? 'strongly evaporating' : 'near-terminal/closed';
+  document.getElementById('ei-out').innerHTML =
+    `ε⁺ = ${e18.toFixed(2)} ‰, ε<sub>k</sub> = ${ek.toFixed(2)} ‰<br>` +
+    `m = ${m.toFixed(3)}, δ* = ${dStar.toFixed(2)} ‰<br>` +
+    `<strong>E/I = ${EI.toFixed(3)}</strong><br>` +
+    `Interpretation: ${interp}`;
+}
+
+// ====================================================================
+// QUIZ
+// ====================================================================
+const quizData = [
+  {
+    q: "A sample of precipitation plots at δ²H = −40‰ and δ¹⁸O = −6‰. Its d-excess is:",
+    opts: ["−8‰", "+8‰", "+4‰", "+40‰"],
+    ans: 1,
+    explain: "d = δ²H − 8·δ¹⁸O = −40 − 8·(−6) = −40 + 48 = +8‰ — slightly below the global average of 10‰."
+  },
+  {
+    q: "An air mass loses 75% of its vapor along a trajectory (closed-system Rayleigh). With ε(¹⁸O) = 9.4‰ at 25°C, and initial vapor δ¹⁸O = −11‰, the vapor after rainout is approximately:",
+    opts: ["−8‰", "−14‰", "−24‰", "+3‰"],
+    ans: 2,
+    explain: "δ = δ₀ + ε·ln(f) = −11 + 9.4·ln(0.25) = −11 − 13.0 = −24‰. The rain formed from this vapor is ≈ −14.6‰."
+  },
+  {
+    q: "Which of the following is NOT a classical Dansgaard effect on precipitation δ?",
+    opts: ["Temperature effect", "Altitude effect", "Ionic strength effect", "Amount effect"],
+    ans: 2,
+    explain: "The five Dansgaard effects are: temperature, amount, continental, altitude, and latitude. Ionic strength is not one of them."
+  },
+  {
+    q: "The Craig–Gordon equation for δ_E reduces to what in the limit h → 1 (saturated atmosphere)?",
+    opts: ["δ_E = δ_L + ε⁺", "δ_E = (δ_L − ε⁺)/α⁺", "δ_E = δ_A", "δ_E → undefined / no net evaporation"],
+    ans: 3,
+    explain: "At h = 1 there is no net evaporation, and the formulation becomes mathematically indeterminate: (1 − h) → 0 in the denominator."
+  },
+  {
+    q: "The key critique of Stewart et al. (2010) is that stable isotopes of water:",
+    opts: ["Do not fractionate enough to be useful tracers",
+           "Systematically underestimate mean transit time because their seasonal cycle is damped before the tail of the TTD is reached",
+           "Are biased by precipitation sampling error",
+           "Cannot be combined with tritium"],
+    ans: 1,
+    explain: "Stewart 2010: seasonal δ signals attenuate rapidly, so the amplitude-based MTT estimate reflects only the young tail of the distribution; old-water contributions are invisible to stable isotopes."
+  },
+  {
+    q: "Which fractionation is INCORRECTLY paired with its primary mechanism?",
+    opts: ["Equilibrium — zero-point vibrational energy differences",
+           "Kinetic — differential diffusion rates of isotopologues",
+           "Biological — enzyme isotope effects",
+           "Rayleigh — preferential retention of the light isotope in the residual phase"],
+    ans: 3,
+    explain: "Rayleigh distillation preferentially retains the HEAVY isotope in the residual phase (for condensation: heavy isotopes go to the liquid; residual vapor becomes light)."
+  },
+  {
+    q: "A stream's seasonal δ¹⁸O amplitude is 15% of that of precipitation. Using Kirchner (2016), the young-water fraction F_yw is approximately:",
+    opts: ["0.15", "0.85", "Impossible to tell without MTT", "0.50"],
+    ans: 0,
+    explain: "The Kirchner (2016) young-water fraction is approximately the amplitude ratio. F_yw ≈ 0.15 means ~15% of streamflow is water younger than ~3 months."
+  },
+  {
+    q: "Which of the following is a major current methodological debate in plant-water isotope ecohydrology?",
+    opts: ["Whether δ²H values are biased by cryogenic vacuum distillation for some species",
+           "Whether δ¹⁸O can be measured at all in xylem water",
+           "Whether VSMOW should still be used as a standard",
+           "Whether to report δ in ‰ or in ppm"],
+    ans: 0,
+    explain: "Chen 2020, Barbeta 2020, and Younger 2024 document a xylem-δ²H offset from cryogenic extraction; Newberry 2017 did not find it. The bias is species- and method-dependent."
+  },
+  {
+    q: "In a two-component hydrograph separation, the old-water fraction cannot be meaningfully computed if:",
+    opts: ["Streamflow exceeds 1 m³/s",
+           "The isotopic compositions of the event and pre-event end-members are indistinguishable within their uncertainty",
+           "Water temperature exceeds 20°C",
+           "The storm lasts less than one hour"],
+    ans: 1,
+    explain: "Separation depends on a meaningful isotopic contrast. When (C_p − C_e) is within its combined uncertainty, the propagated error on f_pre blows up (see Genereux 1998)."
+  },
+  {
+    q: "Which paper established the theoretical foundation for the distribution of δ²H and δ¹⁸O in evaporating bare soils?",
+    opts: ["Dansgaard (1964)",
+           "Craig & Gordon (1965)",
+           "Barnes & Allison (1988)",
+           "Kendall & Coplen (2001)"],
+    ans: 2,
+    explain: "Barnes & Allison (1988) — with companion papers in 1983 — derived the analytical steady-state and transient profiles of δ in evaporating soils, integrating Craig–Gordon with liquid and vapor diffusion."
+  }
+];
+
+function renderQuiz() {
+  const host = document.getElementById('quiz');
+  host.innerHTML = '';
+  quizData.forEach((q, i) => {
+    const div = document.createElement('div');
+    div.className = 'quiz-q';
+    div.innerHTML = `<strong>Q${i+1}.</strong> ${q.q}<br>` +
+      q.opts.map((opt, j) => `<label class="quiz-opt"><input type="radio" name="q${i}" value="${j}"> ${opt}</label>`).join('') +
+      `<div class="explain">${q.explain}</div>`;
+    host.appendChild(div);
+  });
+}
+function scoreQuiz() {
+  let correct = 0;
+  quizData.forEach((q, i) => {
+    const sel = document.querySelector(`input[name=q${i}]:checked`);
+    const block = document.querySelectorAll('.quiz-q')[i];
+    block.classList.add('answered');
+    if (sel && parseInt(sel.value) === q.ans) { correct++; block.classList.add('correct'); block.classList.remove('wrong'); }
+    else { block.classList.remove('correct'); block.classList.add('wrong'); }
+  });
+  const box = document.getElementById('quiz-score');
+  box.style.display = 'block';
+  box.innerHTML = `Score: <strong>${correct} / ${quizData.length}</strong>.  Explanations are shown beneath each question.`;
+}
+function resetQuiz() {
+  renderQuiz();
+  document.getElementById('quiz-score').style.display = 'none';
+}
+
+// ====================================================================
+// INIT
+// ====================================================================
+function redrawAll() {
+  const active = document.querySelector('.tab.active');
+  if (!active) return;
+  if (active.id === 'tab-gmwl')     drawGMWL();
+  if (active.id === 'tab-rayleigh') drawRayleigh();
+  if (active.id === 'tab-cg')       drawCG();
+  if (active.id === 'tab-hydro')    computeHydro();
+  if (active.id === 'tab-mixing')   computeMix();
+  if (active.id === 'tab-evap')     drawEI();
+}
+
+window.addEventListener('resize', redrawAll);
+window.addEventListener('load', () => {
+  // Force a second layout-accurate redraw after full load
+  requestAnimationFrame(() => { redrawAll(); requestAnimationFrame(redrawAll); });
+});
+
+// Bind all sliders
+bindRange('ray-T', 'ray-T-val', v => v.toFixed(0));
+bindRange('ray-d18', 'ray-d18-val', v => v.toFixed(1));
+bindRange('ray-d2', 'ray-d2-val', v => v.toFixed(0));
+bindRange('ray-f', 'ray-f-val', v => v.toFixed(2));
+bindRange('cg-T', 'cg-T-val', v => v.toFixed(0));
+bindRange('cg-h', 'cg-h-val', v => v.toFixed(2));
+bindRange('cg-dL', 'cg-dL-val', v => v.toFixed(1));
+bindRange('cg-dA', 'cg-dA-val', v => v.toFixed(1));
+bindRange('cg-n', 'cg-n-val', v => v.toFixed(2));
+bindRange('cg-Ck', 'cg-Ck-val', v => v.toFixed(1));
+bindRange('ei-T', 'ei-T-val', v => v.toFixed(0));
+bindRange('ei-h', 'ei-h-val', v => v.toFixed(2));
+bindRange('ei-dI', 'ei-dI-val', v => v.toFixed(1));
+bindRange('ei-dL', 'ei-dL-val', v => v.toFixed(1));
+bindRange('ei-dA', 'ei-dA-val', v => v.toFixed(1));
+bindRange('ei-Ck', 'ei-Ck-val', v => v.toFixed(1));
+
+renderQuiz();
+loadGMWLDemo();
+drawRayleigh();
+drawCG();
+drawEI();
+computeHydro();
+computeMix();
+</script>
+
+</body>
+</html>
